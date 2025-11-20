@@ -9,3 +9,7 @@ binding = "DB"  # This name is accessed in code as env.DB
 database_name = "edge-app-db"
 database_id = "d76c834e-4d2f-473a-8d3d-e57f3531d68c"
 migrations_dir = "drizzle/migrations"
+
+# Cron Triggers
+[triggers]
+crons = ["*/5 * * * *"]  # Every 5 minutes

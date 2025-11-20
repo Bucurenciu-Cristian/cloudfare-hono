@@ -16,3 +16,7 @@ export const users = sqliteTable('users', {
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
+
+// Re-export check-in monitoring tables
+export { userDevices, sessions, checkIns } from './checkin-schema';
+export type { UserDevice, NewUserDevice, Session, NewSession, CheckIn, NewCheckIn } from './checkin-schema';

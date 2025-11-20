@@ -4,6 +4,7 @@
     "/superpowers:execute-plan ",
     "@PLAN.md This is the grand master plan. I want to have a great boilerplate, a great one that I know I can really work on it. The business logic will be added later. but for now. I want an MVP for this one. using BUN, not npm because it's faster.",
     "Yes, the current directory is great and yes, I want both of them here. you can even create different folders to know exactly where backend and frontend is. and of course git it. I want also FULL AUTH SYSTEM WORKING. It's some basic standard for the future app. Let's goo Any more questions? ",
-    "Okay. Continue for everythask. I want full MVP working at the end of your session. Let's goo.  Of course i'm here to guide you. But you can do most of the work."
+    "Okay. Continue for everythask. I want full MVP working at the end of your session. Let's goo.  Of course i'm here to guide you. But you can do most of the work.",
+    "Great. documment in a summary.md in the root, what you have done in this session. "
   ]
 }

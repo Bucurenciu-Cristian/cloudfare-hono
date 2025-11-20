@@ -1,0 +1,8 @@
+{
+  "session_id": "41fb6305-2da4-4564-b680-b11d62e523aa",
+  "prompts": [
+    "read @SUMMARY.md ",
+    "Now. I want to have this deployed in the cloud, in eas as well, for the frontend. to actually know for sure that everything is working. on the local machine it is working. But in the cloud it matters the most. @PLAN.md is the initial actually idea of this one. Let's go to the cloud now.",
+    "Let's make it a little more production ready. Not text plain password in the db, update the backend in the right way. "
+  ]
+}
