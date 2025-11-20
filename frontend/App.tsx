@@ -1,7 +1,7 @@
-// ABOUTME: Main Expo app with login UI and API testing functionality
-// ABOUTME: Demonstrates JWT authentication with Cloudflare Workers backend
+// ABOUTME: Main Expo app with role-based routing for check-in monitor
+// ABOUTME: Routes admin users to dashboard, client users to check-in screen
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import {
   StyleSheet,
@@ -9,47 +9,73 @@ import {
   View,
   TextInput,
   TouchableOpacity,
-  ScrollView,
+  ActivityIndicator,
   Alert,
 } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { api } from './src/services/api';
+import { setupNotificationHandler, registerDeviceForNotifications } from './src/services/notifications';
+import AdminDashboard from './src/screens/AdminDashboard';
+import ClientCheckIn from './src/screens/ClientCheckIn';
 
 export default function App() {
-  const [logs, setLogs] = useState<string>('');
   const [email, setEmail] = useState('admin@example.com');
   const [password, setPassword] = useState('admin123');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userRole, setUserRole] = useState<string>('');
+  const [loading, setLoading] = useState(true);
+  const [loggingIn, setLoggingIn] = useState(false);
 
-  const log = (msg: any) => {
-    const timestamp = new Date().toLocaleTimeString();
-    const logMessage = typeof msg === 'string' ? msg : JSON.stringify(msg, null, 2);
-    setLogs((prev) => `[${timestamp}] ${logMessage}\n\n${prev}`);
+  useEffect(() => {
+    // Set up notification handler
+    setupNotificationHandler();
+
+    // Try to restore session on app launch
+    checkExistingSession();
+  }, []);
+
+  const checkExistingSession = async () => {
+    try {
+      const token = await SecureStore.getItemAsync('auth_token');
+      if (token) {
+        // Verify token is still valid by fetching profile
+        const response = await api.get('/api/profile');
+        if (!response.error) {
+          setIsLoggedIn(true);
+          setUserRole(response.role);
+        } else {
+          // Token expired, clear it
+          await SecureStore.deleteItemAsync('auth_token');
+        }
+      }
+    } catch (error) {
+      console.error('Session restore error:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleLogin = async () => {
     try {
-      log('Attempting login...');
+      setLoggingIn(true);
       const response = await api.login(email, password);
 
       if ('error' in response) {
-        log({ event: 'Login Failed', error: response.error });
         Alert.alert('Login Failed', response.error);
       } else {
         await SecureStore.setItemAsync('auth_token', response.token);
         setIsLoggedIn(true);
         setUserRole(response.role);
-        log({
-          event: 'Login Success',
-          role: response.role,
-          user: response.user,
-        });
+
+        // Register device for push notifications after successful login
+        await registerDeviceForNotifications();
+
         Alert.alert('Success', `Logged in as ${response.role}`);
       }
     } catch (error: any) {
-      log({ error: 'Network Error', details: error.message });
       Alert.alert('Error', 'Failed to connect to server');
+    } finally {
+      setLoggingIn(false);
     }
   };
 
@@ -57,40 +83,27 @@ export default function App() {
     await api.logout();
     setIsLoggedIn(false);
     setUserRole('');
-    log('Logged out successfully');
     Alert.alert('Success', 'Logged out');
   };
 
-  const fetchProfile = async () => {
-    log('Fetching profile...');
-    const response = await api.get('/api/profile');
-    log({ endpoint: '/api/profile', response });
-  };
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#007AFF" />
+        <Text style={styles.loadingText}>Loading...</Text>
+      </View>
+    );
+  }
 
-  const fetchAdminDashboard = async () => {
-    log('Fetching admin dashboard...');
-    const response = await api.get('/api/admin/dashboard');
-    log({ endpoint: '/api/admin/dashboard', response });
-  };
+  if (!isLoggedIn) {
+    return (
+      <View style={styles.container}>
+        <StatusBar style="auto" />
 
-  const fetchAdminUsers = async () => {
-    log('Fetching admin users list...');
-    const response = await api.get('/api/admin/users');
-    log({ endpoint: '/api/admin/users', response });
-  };
+        <View style={styles.loginContainer}>
+          <Text style={styles.title}>🔐 Check-In Monitor</Text>
+          <Text style={styles.subtitle}>Cloudflare Edge + Expo</Text>
 
-  const clearLogs = () => {
-    setLogs('');
-  };
-
-  return (
-    <View style={styles.container}>
-      <StatusBar style="auto" />
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.title}>🔐 Cloudflare Edge Auth</Text>
-        <Text style={styles.subtitle}>Hono + D1 + JWT + Expo MVP</Text>
-
-        {!isLoggedIn ? (
           <View style={styles.loginSection}>
             <Text style={styles.sectionTitle}>Login</Text>
             <TextInput
@@ -108,8 +121,16 @@ export default function App() {
               placeholder="Password"
               secureTextEntry
             />
-            <TouchableOpacity style={styles.button} onPress={handleLogin}>
-              <Text style={styles.buttonText}>Login</Text>
+            <TouchableOpacity
+              style={[styles.button, loggingIn && styles.buttonDisabled]}
+              onPress={handleLogin}
+              disabled={loggingIn}
+            >
+              {loggingIn ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.buttonText}>Login</Text>
+              )}
             </TouchableOpacity>
 
             <View style={styles.credentialsHint}>
@@ -118,53 +139,17 @@ export default function App() {
               <Text style={styles.hintText}>User: user@example.com / user123</Text>
             </View>
           </View>
-        ) : (
-          <View style={styles.actionsSection}>
-            <Text style={styles.sectionTitle}>
-              Welcome! (Role: {userRole})
-            </Text>
-
-            <TouchableOpacity style={styles.button} onPress={fetchProfile}>
-              <Text style={styles.buttonText}>📄 Fetch Profile (User)</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.button, styles.adminButton]}
-              onPress={fetchAdminDashboard}
-            >
-              <Text style={styles.buttonText}>🔐 Admin Dashboard</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.button, styles.adminButton]}
-              onPress={fetchAdminUsers}
-            >
-              <Text style={styles.buttonText}>👥 Admin Users List</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.button, styles.logoutButton]}
-              onPress={handleLogout}
-            >
-              <Text style={styles.buttonText}>Logout</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        <View style={styles.logsSection}>
-          <View style={styles.logHeader}>
-            <Text style={styles.sectionTitle}>API Logs</Text>
-            <TouchableOpacity onPress={clearLogs}>
-              <Text style={styles.clearButton}>Clear</Text>
-            </TouchableOpacity>
-          </View>
-          <ScrollView style={styles.logsContainer}>
-            <Text style={styles.logsText}>{logs || 'No logs yet...'}</Text>
-          </ScrollView>
         </View>
-      </ScrollView>
-    </View>
-  );
+      </View>
+    );
+  }
+
+  // Role-based routing
+  if (userRole === 'admin') {
+    return <AdminDashboard onLogout={handleLogout} />;
+  } else {
+    return <ClientCheckIn onLogout={handleLogout} />;
+  }
 }
 
 const styles = StyleSheet.create({
@@ -172,15 +157,24 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f5f5f5',
   },
-  scrollView: {
+  loadingContainer: {
     flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
   },
-  scrollContent: {
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#666',
+  },
+  loginContainer: {
+    flex: 1,
+    justifyContent: 'center',
     padding: 20,
-    paddingTop: 60,
   },
   title: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 5,
@@ -190,7 +184,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     color: '#666',
-    marginBottom: 30,
+    marginBottom: 40,
   },
   sectionTitle: {
     fontSize: 20,
@@ -202,18 +196,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     padding: 20,
     borderRadius: 12,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  actionsSection: {
-    backgroundColor: 'white',
-    padding: 20,
-    borderRadius: 12,
-    marginBottom: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -233,15 +215,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#007AFF',
     padding: 15,
     borderRadius: 8,
-    marginBottom: 10,
     alignItems: 'center',
   },
-  adminButton: {
-    backgroundColor: '#8B00FF',
-  },
-  logoutButton: {
-    backgroundColor: '#FF3B30',
-    marginTop: 10,
+  buttonDisabled: {
+    opacity: 0.6,
   },
   buttonText: {
     color: 'white',
@@ -258,39 +235,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#666',
     marginBottom: 2,
-  },
-  logsSection: {
-    backgroundColor: 'white',
-    padding: 15,
-    borderRadius: 12,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  logHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  clearButton: {
-    color: '#007AFF',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  logsContainer: {
-    maxHeight: 300,
-    backgroundColor: '#1e1e1e',
-    borderRadius: 8,
-    padding: 10,
-  },
-  logsText: {
-    fontFamily: 'monospace',
-    fontSize: 12,
-    color: '#00ff00',
-    lineHeight: 18,
   },
 });

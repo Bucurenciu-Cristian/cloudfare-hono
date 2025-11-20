@@ -2,6 +2,9 @@
   "session_id": "b44abd3b-1a0a-45ad-b4fe-94bf9c3f5387",
   "prompts": [
     "Continue. I'll review at the end. The final, when everything is stiched together. GO GO GO",
-    "Perfectamente. amazing. Now. Let's go and make sure to build the UI and connect everything. Let's goo."
+    "Perfectamente. amazing. Now. Let's go and make sure to build the UI and connect everything. Let's goo.",
+    "Okay, let's go with the backend live in prod.",
+    "Great. Now it's time for a preview in eas, to actually build everything. Give me the steps to do it myself. in a tldr",
+    "Great, provide a summary-v2.md with everything you have done in this session. and yes. Make sure to commit everything at this stage. Let's go"
   ]
 }
