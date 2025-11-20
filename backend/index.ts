@@ -1,13 +1,13 @@
 // ABOUTME: Main Hono application with JWT authentication and RBAC
 // ABOUTME: Implements login, protected routes, and admin-only endpoints
 
-import { Hono } from 'hono';
-import { cors } from 'hono/cors';
-import { sign, verify } from 'hono/jwt';
-import { jwt } from 'hono/jwt';
-import { drizzle } from 'drizzle-orm/d1';
-import { users } from './src/db/schema';
-import { eq } from 'drizzle-orm';
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { sign, verify } from "hono/jwt";
+import { jwt } from "hono/jwt";
+import { drizzle } from "drizzle-orm/d1";
+import { users } from "./src/db/schema";
+import { eq } from "drizzle-orm";
 
 // Define the Environment bindings
 type Bindings = {
@@ -18,7 +18,7 @@ type Bindings = {
 // Define the shape of the JWT Payload
 type JwtPayload = {
   sub: string;
-  role: 'admin' | 'user';
+  role: "admin" | "user";
   exp: number;
 };
 
@@ -31,19 +31,22 @@ type Variables = {
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 
 // CORS middleware - allow all origins for MVP
-app.use('/*', cors({
-  origin: '*',
-  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowHeaders: ['Content-Type', 'Authorization'],
-}));
+app.use(
+  "/*",
+  cors({
+    origin: "*",
+    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization"],
+  }),
+);
 
 // Health check endpoint
-app.get('/ping', (c) => {
-  return c.json({ status: 'ok', timestamp: new Date().toISOString() });
+app.get("/ping", (c) => {
+  return c.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
 // Login endpoint - issues JWT tokens
-app.post('/auth/login', async (c) => {
+app.post("/auth/login", async (c) => {
   try {
     const body = await c.req.json();
     const db = drizzle(c.env.DB);
@@ -57,13 +60,13 @@ app.post('/auth/login', async (c) => {
 
     // Basic validation (In production, use bcrypt/argon2 for password hashing!)
     if (!result || result.password !== body.password) {
-      return c.json({ error: 'Invalid credentials' }, 401);
+      return c.json({ error: "Invalid credentials" }, 401);
     }
 
     // Construct JWT Payload
     const payload: JwtPayload = {
       sub: String(result.id),
-      role: result.role as 'admin' | 'user',
+      role: result.role as "admin" | "user",
       exp: Math.floor(Date.now() / 1000) + 60 * 60, // 1 hour expiration
     };
 
@@ -80,29 +83,29 @@ app.post('/auth/login', async (c) => {
       },
     });
   } catch (error) {
-    console.error('Login error:', error);
-    return c.json({ error: 'Internal server error' }, 500);
+    console.error("Login error:", error);
+    return c.json({ error: "Internal server error" }, 500);
   }
 });
 
 // Middleware to verify Admin status
 const adminGate = async (c: any, next: any) => {
-  const payload = c.get('jwtPayload') as JwtPayload;
-  if (payload.role !== 'admin') {
-    return c.json({ error: 'Forbidden: Insufficient Permissions' }, 403);
+  const payload = c.get("jwtPayload") as JwtPayload;
+  if (payload.role !== "admin") {
+    return c.json({ error: "Forbidden: Insufficient Permissions" }, 403);
   }
   await next();
 };
 
 // Apply JWT verification middleware to all /api routes
-app.use('/api/*', async (c, next) => {
+app.use("/api/*", async (c, next) => {
   const jwtMiddleware = jwt({ secret: c.env.JWT_SECRET });
   return jwtMiddleware(c, next);
 });
 
 // Protected Route: User Level
-app.get('/api/profile', (c) => {
-  const payload = c.get('jwtPayload') as JwtPayload;
+app.get("/api/profile", (c) => {
+  const payload = c.get("jwtPayload") as JwtPayload;
   return c.json({
     message: `Welcome User ${payload.sub}`,
     role: payload.role,
@@ -111,12 +114,12 @@ app.get('/api/profile', (c) => {
 });
 
 // Protected Route: Admin Level
-app.get('/api/admin/dashboard', adminGate, async (c) => {
+app.get("/api/admin/dashboard", adminGate, async (c) => {
   const db = drizzle(c.env.DB);
   const allUsers = await db.select().from(users).all();
 
   return c.json({
-    status: 'Admin Access Verified',
+    status: "Admin Access Verified",
     userCount: allUsers.length,
     roster: allUsers.map((u) => ({
       id: u.id,
@@ -129,7 +132,7 @@ app.get('/api/admin/dashboard', adminGate, async (c) => {
 });
 
 // List all users (admin only)
-app.get('/api/admin/users', adminGate, async (c) => {
+app.get("/api/admin/users", adminGate, async (c) => {
   const db = drizzle(c.env.DB);
   const allUsers = await db.select().from(users).all();
 

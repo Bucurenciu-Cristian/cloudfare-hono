@@ -1,0 +1,28 @@
+{
+  "cli": {
+    "version": ">= 15.0.0"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://hono-edge-backend.bucurenciu-cristian.workers.dev"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://hono-edge-backend.bucurenciu-cristian.workers.dev"
+      }
+    },
+    "production": {
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://hono-edge-backend.bucurenciu-cristian.workers.dev"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
