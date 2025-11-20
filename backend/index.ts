@@ -1,5 +1,5 @@
 // ABOUTME: Main Hono application with JWT authentication and RBAC
-// ABOUTME: Implements login, protected routes, and admin-only endpoints
+// ABOUTME: Implements login, protected routes, and admin-only endpoints with bcrypt password hashing
 
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -8,6 +8,7 @@ import { jwt } from "hono/jwt";
 import { drizzle } from "drizzle-orm/d1";
 import { users } from "./src/db/schema";
 import { eq } from "drizzle-orm";
+import { hashSync, compareSync } from "bcrypt-edge";
 
 // Define the Environment bindings
 type Bindings = {
@@ -58,8 +59,14 @@ app.post("/auth/login", async (c) => {
       .where(eq(users.email, body.email))
       .get();
 
-    // Basic validation (In production, use bcrypt/argon2 for password hashing!)
-    if (!result || result.password !== body.password) {
+    // Validate user exists
+    if (!result) {
+      return c.json({ error: "Invalid credentials" }, 401);
+    }
+
+    // Verify password using bcrypt
+    const isValidPassword = compareSync(body.password, result.password);
+    if (!isValidPassword) {
       return c.json({ error: "Invalid credentials" }, 401);
     }
 
