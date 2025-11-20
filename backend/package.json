@@ -1,0 +1,25 @@
+{
+	"name": "backend",
+	"version": "0.0.0",
+	"private": true,
+	"scripts": {
+		"deploy": "wrangler deploy",
+		"dev": "wrangler dev",
+		"start": "wrangler dev",
+		"test": "vitest",
+		"cf-typegen": "wrangler types"
+	},
+	"devDependencies": {
+		"@cloudflare/vitest-pool-workers": "^0.8.19",
+		"@types/node": "^24.10.1",
+		"drizzle-kit": "^0.31.7",
+		"typescript": "^5.5.2",
+		"vitest": "~3.2.0",
+		"wrangler": "^4.49.1"
+	},
+	"dependencies": {
+		"@cloudflare/unenv-preset": "^2.7.10",
+		"drizzle-orm": "^0.44.7",
+		"hono": "^4.10.6"
+	}
+}

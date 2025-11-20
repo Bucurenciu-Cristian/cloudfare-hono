@@ -1,0 +1,11 @@
+name = "hono-edge-backend"
+main = "index.ts"
+compatibility_date = "2025-11-20"
+compatibility_flags = ["nodejs_compat"]
+
+# Database Binding Configuration
+[[d1_databases]]
+binding = "DB"  # This name is accessed in code as env.DB
+database_name = "edge-app-db"
+database_id = "d76c834e-4d2f-473a-8d3d-e57f3531d68c"
+migrations_dir = "drizzle/migrations"
